@@ -1,0 +1,5 @@
+# Synthetic mod overlay: replaces the station with the same id, never mixes its song list.
+music_station = "aurora"
+music = {
+    song = "aurora_one"
+}

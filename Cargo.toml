@@ -1,0 +1,46 @@
+# Aero Music — workspace (Round 3 backend)
+[workspace]
+resolver = "2"
+members = [
+    "crates/aero-core",
+    "crates/aero-audio",
+    "crates/aero-store",
+    "crates/aero-scanner",
+    "crates/aero-service",
+    "crates/aero-daemon",
+    "crates/aero-cli",
+    "crates/aero-e2e",
+    "crates/aero-dsp",
+    "crates/aero-search",
+    "crates/aero-collections",
+    "crates/aero-bench",
+    "crates/aero-sources",
+    "crates/aero-mobile-core",
+]
+
+[workspace.package]
+version = "0.3.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+rand = "0.8"
+crossbeam-channel = "0.5"
+
+[profile.dev]
+# Dependencies optimised even in dev: audio decoding & scanning are hot loops.
+opt-level = 1
+debug = 1
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "unwind"

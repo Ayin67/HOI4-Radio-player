@@ -1,0 +1,25 @@
+[package]
+name = "audio-evidence"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Aero Music evidence tool: WASAPI shared-mode loopback capture of the default render endpoint + WAV tone analysis (RMS, peak, FFT dominant frequency)."
+publish = false
+
+# Standalone helper project: intentionally NOT a member of the Aero Music workspace,
+# so it never slows down or affects the main `cargo build`/`cargo test`.
+[workspace]
+
+[[bin]]
+name = "audio-evidence"
+path = "src/main.rs"
+
+[dependencies]
+# Direct Win32 COM bindings to WASAPI (IAudioClient / IAudioCaptureClient). Pinned to
+# the same 0.54 line the main workspace already resolves (via cpal), so it builds from
+# the existing local registry cache. Only the default render endpoint in shared mode
+# is ever opened, and only for loopback capture of the system mix.
+windows = { version = "0.54", features = ["Win32_Media_Audio", "Win32_System_Com", "Win32_Foundation"] }
+
+[profile.release]
+opt-level = 2

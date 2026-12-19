@@ -1,0 +1,3 @@
+# Local build output and recordings (never commit raw captures; evidence summaries go to docs/evidence/)
+/target/
+/out/

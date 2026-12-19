@@ -1,0 +1,13 @@
+[package]
+name = "aero-collections"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Aero Music — generic read-only external collection engine with a verified Hearts of Iron IV radio adapter and synthetic fixtures."
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+walkdir = "3"
+

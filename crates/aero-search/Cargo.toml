@@ -1,0 +1,13 @@
+[package]
+name = "aero-search"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Aero Music — resident hot search index: normalization, pinyin, typo tolerance, ranking, highlights and suggestions."
+
+[dependencies]
+serde = { workspace = true }
+pinyin = "0.11"
+unicode-normalization = "0.1"
+crc32fast = "1"
+

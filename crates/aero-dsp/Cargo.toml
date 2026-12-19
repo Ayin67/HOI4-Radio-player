@@ -1,0 +1,14 @@
+[package]
+name = "aero-dsp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Aero Music — pure, real-time-safe DSP building blocks: 10-band EQ, ReplayGain, FFT spectrum and fade envelopes."
+
+[dependencies]
+rustfft = "6"
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = "1"
+

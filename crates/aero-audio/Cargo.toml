@@ -1,0 +1,34 @@
+[package]
+name = "aero-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Aero Music real-time audio engine: decode → resample → lock-free ring → WASAPI shared output"
+
+[dependencies]
+aero-dsp = { path = "../aero-dsp" }
+# Low-level output. On Windows cpal's only backend is WASAPI, and we only ever
+# build a *default-config* output stream (= shared mode). Exclusive mode is
+# never requested anywhere in this crate.
+cpal = "0.15"
+# Demuxing + decoding. Symphonia 0.6.1 is used because the Opus decoder is not
+# part of the 0.5.x feature set; Opus comes from the pure-Rust `symphonia-opus`
+# decoder (registered as a fallback in the codec registry).
+symphonia = { version = "0.6.1", features = ["mp3", "aac", "isomp4", "alac"] }
+symphonia-opus = "0.1.3"
+# Wait-free SPSC ring buffer between the decode worker and the audio callback.
+rtrb = "0.3"
+crossbeam-channel = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "aero-audio-probe"
+path = "src/bin/aero-audio-probe.rs"
+
+[lib]
+name = "aero_audio"
+path = "src/lib.rs"

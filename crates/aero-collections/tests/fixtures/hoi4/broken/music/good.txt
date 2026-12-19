@@ -1,0 +1,4 @@
+music_station = "good"
+music = {
+    song = "good_song"
+}

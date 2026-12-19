@@ -1,0 +1,70 @@
+/* ==========================================================================
+   AERO MUSIC · DESIGN TOKENS v4.0 「印刷轨道 / PRINTED ORBIT」
+   Constructivist print pigments × space-age line manuals.
+   All colour/space/type/motion decisions used by the UI live here.
+   ========================================================================== */
+:root {
+  /* — immutable print pigments (both themes) — */
+  --print-cream: #F3EAD3; --print-moon: #F7F2E7; --print-paper: #E8DFCC; --print-bluewhite: #DCE7EA; --print-warmwhite: #FAF6EC;
+  --print-red: #A6402D; --print-cinnabar: #B33B2C; --print-wine: #7A2B25;
+  --print-gold: #C49A52; --print-oldgold: #D2B16B; --print-darkgold: #866733;
+  --print-steel: #536B78; --print-mist: #8FA9B4; --print-prussian: #2D4E60; --print-navy: #1D3442;
+  --print-ink: #211F1C; --print-warmgray: #6F6A60; --print-olive: #7C8A70; --print-sand: #CBB89A;
+  --print-loss: #3E4E49; --print-loss-2: #465C6A;
+
+  /* — type — */
+  --font-display: 'Oswald', 'Barlow Condensed', 'Arial Narrow', 'Noto Sans SC Variable', sans-serif;
+  --font-body: 'Noto Sans SC Variable', 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Consolas', 'Courier New', monospace;
+  --fw-regular: 400; --fw-medium: 500; --fw-semi: 600; --fw-bold: 700; --fw-black: 800;
+  --fs-2xs: 10px; --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-base: 14px; --fs-lg: 16px; --fs-xl: 18px; --fs-2xl: 22px; --fs-3xl: 28px; --fs-4xl: 36px;
+  --lh-tight: 1.05; --lh-snug: 1.28; --lh-normal: 1.55; --lh-loose: 1.75;
+  --tracking-display: .005em; --tracking-caps: .13em; --tracking-mono: .02em;
+
+  /* — space & grid — */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-7: 28px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px; --sp-16: 64px; --sp-20: 80px;
+  --rail-w: 224px; --rail-w-collapsed: 76px; --topbar-h: 66px; --dock-h: 94px; --mobile-nav-h: 64px; --mobile-mini-h: 64px;
+  --radius-none: 0px; --radius-xs: 2px; --radius-sm: 4px; --radius-md: 6px; --radius-full: 999px;
+  --border-hair: 1px; --border-strong: 2px; --rule: 1px solid var(--line); --rule-ink: 2px solid var(--ink);
+
+  /* — motion — */
+  --dur-instant: 80ms; --dur-fast: 140ms; --dur-med: 220ms; --dur-slow: 420ms; --dur-reveal: 620ms;
+  --ease-out: cubic-bezier(.2,.75,.25,1); --ease-snappy: cubic-bezier(.3,0,.15,1); --ease-linear: linear;
+  --z-dock: 60; --z-rail: 50; --z-overlay: 100; --z-toast: 130; --z-dialog: 120;
+
+  --accent: #A6402D; --accent-ink: #F7F2E7; --accent-text: #8E3323; --accent-text-surface: #8E3323; --accent-soft: #ECD8C8; --accent-glow: rgba(166,64,45,.2);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #F3EAD3; --bg-paper: #F7F2E7; --bg-tint: #EAE0C9; --bg-deep: #1D3442; --surface: #F7F2E7; --surface-2: #ECE3CF; --surface-3: #E2D6BC;
+  --ink: #211F1C; --ink-2: #484238; --ink-3: #625A4C; --ink-inverse: #F7F2E7; --ink-on-navy: #F3EAD3;
+  --line: #C9BBA0; --line-soft: #DCD1B9; --line-strong: #211F1C;
+  --muted-bg: #E8DFCC; --hover-bg: rgba(33,31,28,.065); --press-bg: rgba(33,31,28,.12); --selected-bg: #E6D7B8;
+  --red: #A6402D; --red-block: #A6402D; --red-text: #8D3121; --red-soft: #EBD4C4; --gold: #C49A52; --gold-text: #6E4E1E; --gold-soft: #EFE0B9;
+  --blue: #1D3442; --blue-text: #2A4B5D; --blue-soft: #D8E2E2; --steel: #536B78; --mist: #8FA9B4; --olive: #7C8A70; --olive-text: #4C5D43; --sand: #CBB89A;
+  --success: #2E6349; --success-soft: #D8E5D8; --warning: #76561D; --warning-soft: #EFE1BC; --danger: #963323; --danger-soft: #F0D6CD; --info: #2D4E60; --info-soft: #DCE7EA;
+  --focus-ring: #1D3442; --selection-bg: #C49A52; --selection-ink: #211F1C;
+  --nav-bg: #1D3442; --nav-ink: #F7F2E7; --nav-muted: #A9BEC4; --nav-line: rgba(243,234,211,.17); --nav-active-bg: #F3EAD3; --nav-active-ink: #1D3442; --nav-hover: rgba(243,234,211,.09); --nav-accent: #D2B16B;
+  --dock-bg: #211F1C; --dock-ink: #F7F2E7; --dock-muted: #BDB29D; --dock-line: rgba(247,242,231,.17); --dock-track: rgba(247,242,231,.24); --dock-accent: #D2B16B;
+  --header-bg: #F3EAD3; --scrim: rgba(24,21,17,.58); --overlay-bg: #F3EAD3; --toast-bg: #211F1C; --toast-ink: #F7F2E7;
+  --shadow-hard: 4px 4px 0 #211F1C; --shadow-hard-sm: 2px 2px 0 #211F1C; --shadow-hard-red: 5px 5px 0 #A6402D; --shadow-hard-blue: 5px 5px 0 #1D3442; --shadow-hard-gold: 4px 4px 0 #C49A52; --shadow-paper: 0 0 0 1px rgba(33,31,28,.08);
+  --grain-opacity: .035;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #171614; --bg-paper: #1F1E1B; --bg-tint: #24221E; --bg-deep: #0F202A; --surface: #1F1E1B; --surface-2: #282621; --surface-3: #322F28;
+  --ink: #F3EAD3; --ink-2: #D3C9B4; --ink-3: #ACA18C; --ink-inverse: #171614; --ink-on-navy: #F3EAD3;
+  --line: #443D32; --line-soft: #322D26; --line-strong: #E9DEC6;
+  --muted-bg: #26241F; --hover-bg: rgba(243,234,211,.07); --press-bg: rgba(243,234,211,.13); --selected-bg: #3A3326;
+  --red: #D16F56; --red-block: #A6402D; --red-text: #ED9A80; --red-soft: #3B2520; --gold: #D2B16B; --gold-text: #E0BE7A; --gold-soft: #352D1F;
+  --blue: #9EBECB; --blue-text: #9EBECB; --blue-soft: #1A2B34; --steel: #8FA9B4; --mist: #A9C3CD; --olive: #9AAB89; --olive-text: #B2C3A1; --sand: #CBB89A;
+  --success: #8ABE9D; --success-soft: #1D3027; --warning: #E2B870; --warning-soft: #372C19; --danger: #EE9584; --danger-soft: #3D211B; --info: #9DC0D2; --info-soft: #182A34;
+  --focus-ring: #F3EAD3; --selection-bg: #A6402D; --selection-ink: #F7F2E7;
+  --nav-bg: #0E1C24; --nav-ink: #F3EAD3; --nav-muted: #9DB3B9; --nav-line: rgba(243,234,211,.13); --nav-active-bg: #F3EAD3; --nav-active-ink: #171614; --nav-hover: rgba(243,234,211,.08); --nav-accent: #D2B16B;
+  --dock-bg: #0D1A22; --dock-ink: #F7F2E7; --dock-muted: #A7B8BB; --dock-line: rgba(247,242,231,.15); --dock-track: rgba(247,242,231,.2); --dock-accent: #D2B16B;
+  --header-bg: #171614; --scrim: rgba(2,6,8,.7); --overlay-bg: #171614; --toast-bg: #F3EAD3; --toast-ink: #171614;
+  --shadow-hard: 4px 4px 0 #050708; --shadow-hard-sm: 2px 2px 0 #050708; --shadow-hard-red: 5px 5px 0 #7A2B25; --shadow-hard-blue: 5px 5px 0 #0B1C25; --shadow-hard-gold: 4px 4px 0 #6E4E1E; --shadow-paper: 0 0 0 1px rgba(0,0,0,.35);
+  --grain-opacity: .05;
+}

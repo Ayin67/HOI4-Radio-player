@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Aero Music</title>
+  <rect width="64" height="64" rx="7" fill="#1D3442"/>
+  <circle cx="36" cy="34" r="18" fill="#A6402D"/>
+  <path d="M3 48 L61 16" stroke="#F3EAD3" stroke-width="5.2"/>
+  <ellipse cx="35" cy="33" rx="27" ry="10" fill="none" stroke="#D2B16B" stroke-width="2.4" transform="rotate(-22 35 33)"/>
+  <path d="M15 54h9M41 11h9" stroke="#F3EAD3" stroke-width="2.6"/>
+  <circle cx="48" cy="17" r="2.2" fill="#F3EAD3"/>
+</svg>

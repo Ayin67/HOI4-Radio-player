@@ -1,0 +1,26 @@
+[package]
+name = "aero-mobile-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Aero Music — shared offline core library for mobile/embedded apps: on-device SQLite library, incremental scanning, pinyin search, auto-organisation and real playback with no computer or network dependency."
+publish = false
+
+[lib]
+name = "aero_mobile_core"
+path = "src/lib.rs"
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[dependencies]
+aero-core = { path = "../aero-core" }
+aero-store = { path = "../aero-store" }
+aero-scanner = { path = "../aero-scanner" }
+aero-search = { path = "../aero-search" }
+aero-audio = { path = "../aero-audio" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"
+sha2 = "0.10"
+hex = "0.4"

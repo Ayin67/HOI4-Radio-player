@@ -1,0 +1,3 @@
+music_station = "unfinished"
+music = {
+    song = "never_closes"

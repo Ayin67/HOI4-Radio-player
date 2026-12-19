@@ -1,0 +1,20 @@
+{
+  "name": "Aero Music · 航迹频率",
+  "short_name": "AERO",
+  "id": "/?runtime=device",
+  "dir": "ltr",
+  "description": "一张会发声的轨道刊物。离线可用的独立移动音乐库。",
+  "lang": "zh-CN",
+  "categories": ["music", "entertainment"],
+  "start_url": "/?runtime=device&source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F3EAD3",
+  "theme_color": "#A6402D",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}

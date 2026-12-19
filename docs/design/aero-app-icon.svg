@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Aero Music · 航迹频率 — original app icon</title>
+  <desc>Printed Orbit mark: oxidised-red planet, cream press slash, old-gold orbit and registration ticks on navy. Authored for Aero Music Round 5; no third-party logo or artwork is referenced.</desc>
+  <rect width="512" height="512" fill="#1D3442"/>
+  <circle cx="288" cy="272" r="144" fill="#A6402D"/>
+  <path d="M24 384 L488 128" stroke="#F3EAD3" stroke-width="42"/>
+  <ellipse cx="280" cy="264" rx="216" ry="80" fill="none" stroke="#D2B16B" stroke-width="20" transform="rotate(-22 280 264)"/>
+  <path d="M120 432h72M328 88h72" stroke="#F3EAD3" stroke-width="21"/>
+  <circle cx="384" cy="136" r="18" fill="#F3EAD3"/>
+</svg>

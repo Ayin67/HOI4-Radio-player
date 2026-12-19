@@ -1,0 +1,10 @@
+# Synthetic fixture modeled on publicly documented HOI4 radio station syntax.
+music_station = "aurora"
+music = {
+    song = "aurora_one"
+    song = "aurora_two"
+}
+music_station = "zephyr"
+music = {
+    song = "zephyr_hit"
+}

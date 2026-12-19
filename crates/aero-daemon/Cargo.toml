@@ -1,0 +1,18 @@
+[package]
+name = "aero-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aero-core = { path = "../aero-core" }
+aero-service = { path = "../aero-service" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+crossbeam-channel = { workspace = true }
+uuid = { workspace = true }
+ctrlc = "3"
+
+[[bin]]
+name = "aero-daemon"
+path = "src/main.rs"

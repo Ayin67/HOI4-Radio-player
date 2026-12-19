@@ -1,0 +1,32 @@
+# --- Rust build artefacts ---
+/target/
+/dist/
+**/*.rs.bk
+*.pdb
+
+# --- runtime / local data (never commit user data) ---
+/.aero-data/
+/data/
+*.aero.sqlite
+*.aero.sqlite-wal
+*.aero.sqlite-shm
+logs/
+*.log
+
+# --- temporary evidence / benchmark outputs ---
+/.tmp/
+/tools/audio-evidence/out/
+/tests/fixtures/generated/
+
+# --- Round 4 frontend (npm deps, built web artifacts, local screenshots/downloads) ---
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.vite/
+/frontend/playwright-report/
+/frontend/test-results/
+
+# --- editors / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,18 @@
+[package]
+name = "aero-e2e"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Aero Music — end-to-end verification through the real service, engine, scanner and store."
+publish = false
+
+[dependencies]
+aero-core = { path = "../aero-core" }
+aero-service = { path = "../aero-service" }
+aero-store = { path = "../aero-store" }
+aero-scanner = { path = "../aero-scanner" }
+aero-sources = { path = "../aero-sources" }
+serde_json.workspace = true
+sha2 = "0.10"
+base64 = "0.22"
+walkdir = "3"

@@ -1,0 +1,38 @@
+{
+  "name": "aero-music-frontend",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "description": "Aero Music — constructivist desktop & mobile frontend for the real Rust audio backend",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "gateway": "node server/gateway.mjs",
+    "desktop": "electron .",
+    "test": "node --test tests/unit.test.mjs tests/round5.unit.test.mjs",
+    "syntax": "node --check server/gateway.mjs && node --check electron/main.cjs && node --check electron/preload.cjs",
+    "test:ui": "node tests/smoke.mjs",
+    "test:ui:round5": "node tests/round5.mjs",
+    "perf": "node tests/perf.mjs",
+    "capture": "node scripts/capture_screenshots.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@fontsource-variable/noto-sans-sc": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/oswald": "^5.3.0",
+    "music-metadata": "^13.6.1",
+    "pinyin-pro": "^3.29.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.1",
+    "playwright-core": "^1.66.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4"
+  }
+}

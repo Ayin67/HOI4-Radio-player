@@ -1,0 +1,18 @@
+[package]
+name = "aero-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Aero Music — SQLite persistence layer: WAL, versioned migrations, library / playlist / favorites / history repositories."
+
+[dependencies]
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+aero-core = { path = "../aero-core" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+rusqlite = { version = "0.32", features = ["bundled"] }

@@ -1,0 +1,19 @@
+[package]
+name = "aero-bench"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Aero Music — reproducible search benchmark harness (synthetic corpus, hot index and service timings)."
+publish = false
+
+[[bin]]
+name = "aero-search-bench"
+path = "src/main.rs"
+
+[dependencies]
+aero-core = { path = "../aero-core" }
+aero-search = { path = "../aero-search" }
+aero-store = { path = "../aero-store" }
+aero-service = { path = "../aero-service" }
+aero-scanner = { path = "../aero-scanner" }
+serde_json = { workspace = true }

@@ -1,0 +1,25 @@
+[package]
+name = "aero-scanner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Aero Music — library scanner: legacy-tolerant tag parsing, cover extraction, pinyin fields, LRC lyrics and incremental background scanning."
+
+[dependencies]
+aero-core = { path = "../aero-core" }
+aero-store = { path = "../aero-store" }
+lofty = "0.26"
+encoding_rs = "0.8"
+chardetng = "1"
+pinyin = "0.11"
+walkdir = "3"
+sha2 = "0.11"
+hex = "0.4"
+crossbeam-channel = "0.5"
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"
+encoding_rs = "0.8"
