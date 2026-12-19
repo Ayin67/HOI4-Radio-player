@@ -61,3 +61,9 @@
 .radio-mode-tabs button.is-active{background:#A6402D;color:#F3EAD3}
 .radio-mode-tabs button:hover:not(.is-active){background:#D2B16B}
 @media(max-width:760px){.native-music{padding:14px 11px;margin:12px 8px 30px}.native-music-title h2{font-size:21px}.native-results{max-height:none}.hoi4-tracks ol{max-height:210px}.radio-mode-tabs button{padding:11px 12px;font-size:12px}}
+/* 0.5.5 direct track play */
+.native-track-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;padding:4px 5px;margin:-4px -5px;font:inherit;border-radius:2px}
+.native-track-btn:hover:not(:disabled){background:rgba(210,177,107,.16);color:#FFE5A8}
+.native-track-btn:hover .hoi4-tt{color:#FFE5A8;text-decoration:underline}
+.native-track-btn:disabled{opacity:.55;cursor:wait}
+.native-track-btn em{font:8.5px/1.6 "IBM Plex Mono",Consolas,monospace;font-style:normal;color:#93AEB5;white-space:nowrap}

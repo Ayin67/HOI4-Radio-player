@@ -1,4 +1,7 @@
-# Steel Echo · 钢铁回响（Aero Music）0.5.4
+# Steel Echo · 钢铁回响（Aero Music）0.5.5
+
+> **0.5.5：** 电台曲目支持逐首点击播放；HOI4/全局扫描结果持久化缓存（24h，手动重扫强制刷新）；主曲库默认仅列可用曲目并过滤已消失文件。
+
 
 > **0.5.4（当前）：原生整合。** HOI4 音乐电台与全局扫描现在是 React RadioHub.tsx / NativeMusic.tsx 与正式网关路由，直接并入左侧「电台」导航；发布包只有一个前端入口，不再加载 hoi4-enhance.js / global-enhance.js 悬浮补丁。完整源码位于本压缩包。
 

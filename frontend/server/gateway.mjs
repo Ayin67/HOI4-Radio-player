@@ -221,6 +221,19 @@ export async function startGateway(options = {}) {
   try { const s = JSON.parse(fs.readFileSync(hoi4SettingsFile, 'utf8')); hoi4ExcludeVanilla = s.excludeVanilla === true; hoi4ExtraRoots = Array.isArray(s.extraRoots) ? s.extraRoots.filter((x) => typeof x === 'string') : []; } catch {}
   let hoi4LastScan = null;
   let globalLastScan = null;
+  // Persistent scan snapshots make reopening instant. Manual "重新扫描" bypasses them.
+  const hoi4CacheFile = path.join(dataDir, 'hoi4-scan-cache.json');
+  const globalCacheFile = path.join(dataDir, 'global-scan-cache.json');
+  const SCAN_CACHE_VERSION = 1, SCAN_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+  let hoi4DiskCache = null, globalDiskCache = null;
+  function readScanCache(file) { try { const o = JSON.parse(fs.readFileSync(file, 'utf8')); return o && o.version === SCAN_CACHE_VERSION ? o : null; } catch { return null; } }
+  function writeScanCache(file, o) { try { fs.mkdirSync(dataDir, { recursive: true }); fs.writeFileSync(file, JSON.stringify(o)); } catch {} }
+  function pruneMissingTracks(raw) {
+    const mods = (raw.mods || []).map((m) => ({ ...m, tracks: (m.tracks || []).filter((t) => t && t.path && fs.existsSync(t.path)) })).filter((m) => m.tracks.length);
+    const vanilla = raw.vanilla ? { ...raw.vanilla, stations: (raw.vanilla.stations || []).map((st) => ({ ...st, tracks: (st.tracks || []).filter((t) => t && t.resolvedPath && fs.existsSync(t.resolvedPath)) })).filter((st) => st.tracks.length) } : null;
+    const modTracks = mods.reduce((n, m) => n + m.tracks.length, 0), vanillaTracks = vanilla ? vanilla.stations.reduce((n, st) => n + st.tracks.length, 0) : 0;
+    return { ...raw, mods, vanilla, summary: { ...(raw.summary || {}), mods: mods.length, modTracks, vanillaStations: vanilla?.stations.length || 0, vanillaTracks } };
+  }
   let globalScanRunning = false;
 
   function broadcast(event, data) {
@@ -382,13 +395,20 @@ export async function startGateway(options = {}) {
   }
 
   function saveHoi4Settings() { try { fs.writeFileSync(hoi4SettingsFile, JSON.stringify({ excludeVanilla: hoi4ExcludeVanilla, extraRoots: [...new Set(hoi4ExtraRoots)] }, null, 2)); } catch {} }
-  function runGlobalAudioScan(extraRoots = []) {
+  function runGlobalAudioScan(extraRoots = [], force = false) {
     if (globalScanRunning) return { ok: false, error: { code: 'conflict', message: '全局扫描正在进行中，请稍候', retryable: true } };
     globalScanRunning = true;
     try {
-      // Only explicitly requested folders are added as extras; drive discovery is automatic and local-only.
-      const scan = scanGlobalAudioLibrary({ extraRoots });
-      globalLastScan = scan;
+      if (!globalDiskCache) globalDiskCache = readScanCache(globalCacheFile);
+      const now = Date.now();
+      if (!force && globalDiskCache?.scan && now - globalDiskCache.savedAt < SCAN_CACHE_TTL_MS && JSON.stringify(globalDiskCache.extraRoots || []) === JSON.stringify(extraRoots || [])) {
+        const scan = { ...globalDiskCache.scan, cached: true, cacheAgeMs: now - globalDiskCache.savedAt };
+        globalLastScan = scan;
+        return { ok: true, result: scan };
+      }
+      const scan = scanGlobalAudioLibrary({ extraRoots }); scan.cached = false; scan.cacheAgeMs = 0;
+      globalLastScan = scan; globalDiskCache = { version: SCAN_CACHE_VERSION, savedAt: now, extraRoots: extraRoots || [], scan };
+      writeScanCache(globalCacheFile, globalDiskCache);
       return { ok: true, result: scan };
     } catch (e) { return hoi4Error('global_scan_failed', String(e?.message || e)); }
     finally { globalScanRunning = false; }
@@ -409,27 +429,41 @@ export async function startGateway(options = {}) {
   async function currentLibraryRootPaths() {
     try { const r = await rpc('library.listRoots', {}, 6000); return r.ok ? (r.result?.items || []).map((x) => x.path).filter(Boolean) : []; } catch { return []; }
   }
-  function runHoi4Scan({ roots = [], excludeVanilla = undefined, absorbRoots = true, keepCache = true } = {}) {
+  function runHoi4Scan({ roots = [], excludeVanilla = undefined, absorbRoots = true, keepCache = true, force = false } = {}) {
     const allRoots = [...new Set([...(roots || []), ...hoi4ExtraRoots].filter(Boolean))];
-    const result = scanHoi4Library({ roots: allRoots, excludeVanilla: excludeVanilla === undefined ? hoi4ExcludeVanilla : !!excludeVanilla });
+    const sig = [...allRoots].map((x) => String(x).toLowerCase()).sort();
+    if (!hoi4DiskCache) hoi4DiskCache = readScanCache(hoi4CacheFile);
+    const now = Date.now();
+    let raw;
+    if (!force && hoi4DiskCache?.result && now - hoi4DiskCache.savedAt < SCAN_CACHE_TTL_MS && JSON.stringify(hoi4DiskCache.roots || []) === JSON.stringify(sig)) {
+      raw = pruneMissingTracks({ ...hoi4DiskCache.result, cached: true, cacheAgeMs: now - hoi4DiskCache.savedAt });
+    } else {
+      raw = pruneMissingTracks(scanHoi4Library({ roots: allRoots, excludeVanilla: false }));
+      raw.cached = false; raw.cacheAgeMs = 0;
+      hoi4DiskCache = { version: SCAN_CACHE_VERSION, savedAt: now, roots: sig, result: raw };
+      writeScanCache(hoi4CacheFile, hoi4DiskCache);
+    }
     if (absorbRoots) { const merged = [...new Set([...hoi4ExtraRoots, ...allRoots])]; if (merged.length !== hoi4ExtraRoots.length) { hoi4ExtraRoots = merged; saveHoi4Settings(); } }
-    if (keepCache) hoi4LastScan = result;
-    return result;
+    if (keepCache) hoi4LastScan = raw;
+    const hideVanilla = excludeVanilla === undefined ? hoi4ExcludeVanilla : !!excludeVanilla;
+    return hideVanilla ? { ...raw, vanilla: null, vanillaHidden: !!raw.vanilla } : raw;
   }
   function hoi4Error(code, message) { return { ok: false, error: { code, message, retryable: false } }; }
   async function hoi4Queue(params = {}) {
     try {
       const sid = String(params.stationId || '');
       if (hoi4ExcludeVanilla && !sid.startsWith('hoi4mod:')) return hoi4Error('track_unavailable', '已启用“去除原版音乐”；请切回模组歌单或取消该选项');
-      const result = scanHoi4Library({ roots: [...new Set([...(params.roots || []), ...hoi4ExtraRoots].filter(Boolean))], excludeVanilla: false });
+      const result = runHoi4Scan({ roots: params.roots || [], excludeVanilla: false, absorbRoots: false });
       const st = findHoi4Station(result, sid);
       if (!st) return hoi4Error('not_found', '没有找到这个 HOI4 歌单，请重新扫描');
       const playable = st.tracks.filter((t) => t.exists && t.resolvedPath && fs.existsSync(t.resolvedPath));
       if (!playable.length) return hoi4Error('track_unavailable', 'station has no available audio files');
       const paths = playable.map((t) => t.resolvedPath);
-      const r = await rpc('playback.play', { paths, startIndex: 0 }, 180000);
+      const wanted = params.trackPath ? path.resolve(String(params.trackPath)) : '';
+      const at = wanted ? Math.max(0, playable.findIndex((t) => path.resolve(String(t.resolvedPath || t.path || '')) === wanted)) : 0;
+      const r = await rpc('playback.play', { paths, startIndex: at }, 180000);
       if (!r.ok) return r;
-      return { ok: true, result: { imported: paths.length, missing: st.tracks.length - playable.length, playback: r.result, station: { ...st, tracks: st.tracks.map((t, i) => ({ exists: !!t.exists, order: i, path: t.path, resolvedPath: t.resolvedPath, sourceFile: t.sourceFile, title: t.title, volume: t.volume ?? 1 })) } } };
+      return { ok: true, result: { imported: Number.isFinite(Number(r.result?.imported)) ? Number(r.result.imported) : paths.length, missing: st.tracks.length - playable.length, startedAt: at, playback: r.result, station: { ...st, tracks: st.tracks.map((t, i) => ({ exists: !!t.exists, order: i, path: t.path, resolvedPath: t.resolvedPath, sourceFile: t.sourceFile, title: t.title, volume: t.volume ?? 1 })) } } };
     } catch (e) { return hoi4Error('hoi4_scan_failed', String(e?.message || e)); }
   }
 
@@ -668,7 +702,7 @@ export async function startGateway(options = {}) {
       // ---- Round-9 global music discovery API (local-only, same-origin) ----
       if (req.method === 'GET' && p === '/api/music/global') {
         try {
-          const reply = runGlobalAudioScan([]);
+          const reply = runGlobalAudioScan([], url.searchParams.get('force') === '1');
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
           res.end(JSON.stringify(reply));
         } catch (e) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(hoi4Error('global_scan_failed', String(e?.message || e)))); }
@@ -684,7 +718,7 @@ export async function startGateway(options = {}) {
         try {
           const q = url.searchParams.get('exclude');
           const ex = q === '1' || (q === null && hoi4ExcludeVanilla);
-          const result = runHoi4Scan({ roots: await currentLibraryRootPaths(), excludeVanilla: ex });
+          const result = runHoi4Scan({ roots: await currentLibraryRootPaths(), excludeVanilla: ex, force: url.searchParams.get('refresh') === '1' });
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
           res.end(JSON.stringify({ ok: true, result }));
         } catch (e) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(hoi4Error('hoi4_scan_failed', String(e?.message || e)))); }
@@ -697,7 +731,7 @@ export async function startGateway(options = {}) {
       }
       if (req.method === 'POST' && p === '/api/hoi4/play') {
         if (!hasJsonContentType(req)) { res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' }); res.end('{"ok":false}'); return; }
-        try { const body = JSON.parse((await readBody(req)) || '{}'); const reply = await hoi4Queue({ stationId: body.stationId, roots: hoi4ExtraRoots }); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(reply)); } catch (e) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(hoi4Error('hoi4_play_failed', String(e?.message || e)))); }
+        try { const body = JSON.parse((await readBody(req)) || '{}'); const reply = await hoi4Queue({ stationId: body.stationId, trackPath: body.trackPath, roots: hoi4ExtraRoots }); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(reply)); } catch (e) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(hoi4Error('hoi4_play_failed', String(e?.message || e)))); }
         return;
       }
       if (req.method === 'POST' && p === '/api/hoi4/cleanup-library') {
@@ -751,7 +785,7 @@ export async function startGateway(options = {}) {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(health)); return;
       }
       if (req.method === 'GET' && p === '/api/runtime') {
-        const runtime = { mode: options.desktop ? 'desktop' : 'web', platform: process.platform, version: '0.5.4', apiVersion: '3.0', builtAt: new Date().toISOString(), dataDir, backendExe: path.basename(daemonExe), cliExe: cliExe ? path.basename(cliExe) : null };
+        const runtime = { mode: options.desktop ? 'desktop' : 'web', platform: process.platform, version: '0.5.5', apiVersion: '3.0', builtAt: new Date().toISOString(), dataDir, backendExe: path.basename(daemonExe), cliExe: cliExe ? path.basename(cliExe) : null };
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(runtime)); return;
       }
       if (req.method === 'GET' || req.method === 'HEAD') { await serveStatic(req, res, p); return; }

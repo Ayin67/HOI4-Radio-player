@@ -29,7 +29,7 @@ function useTrackPager(opts: { sort: string; order: 'asc' | 'desc'; favoritesOnl
     if (loadingRef.current.has(ci)) return; loadingRef.current.add(ci);
     setState((p) => ({ ...p, loading: new Set(p.loading).add(ci) }));
     try {
-      const filter: Record<string, any> = { includeUnavailable: true }; if (opts.favoritesOnly) filter.favoritesOnly = true; if (opts.genreId) filter.genreId = opts.genreId; if (opts.mediaKind && opts.mediaKind !== 'all') filter.mediaKind = opts.mediaKind;
+      const filter: Record<string, any> = { includeUnavailable: false }; if (opts.favoritesOnly) filter.favoritesOnly = true; if (opts.genreId) filter.genreId = opts.genreId; if (opts.mediaKind && opts.mediaKind !== 'all') filter.mediaKind = opts.mediaKind;
       const r = await store.rpc('library.listTracks', { sort: opts.sort, order: opts.order, offset: ci * PAGE, limit: PAGE, filter });
       if (gen !== genRef.current) return;
       setState((p) => { const chunks = new Map(p.chunks); chunks.set(ci, r.items || []); const loading = new Set(p.loading); loading.delete(ci); return { total: r.total, chunks, loading, error: null }; });
