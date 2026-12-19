@@ -12,6 +12,8 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { scanLibrary as scanHoi4Library, toAdapter as hoi4ToAdapter, findStationInResult as findHoi4Station, recognizedMusicDirs as hoi4RecognizedMusicDirs } from './hoi4-engine.mjs';
+import { scanGlobalMusic as scanGlobalAudioLibrary, findGlobalGroup as findGlobalAudioGroup } from './global-engine.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -212,6 +214,14 @@ export async function startGateway(options = {}) {
   const pending = new Map();
   const sseClients = new Set();
   const stats = { rpcCount: 0, rpcErrors: 0, eventCount: 0, startedAtMs: Date.now(), rpcTimings: [] };
+  // Round-8 HOI4 community-music extension. Settings live beside the app DB.
+  const hoi4SettingsFile = path.join(dataDir, 'hoi4-settings.json');
+  let hoi4ExcludeVanilla = false;
+  let hoi4ExtraRoots = [];
+  try { const s = JSON.parse(fs.readFileSync(hoi4SettingsFile, 'utf8')); hoi4ExcludeVanilla = s.excludeVanilla === true; hoi4ExtraRoots = Array.isArray(s.extraRoots) ? s.extraRoots.filter((x) => typeof x === 'string') : []; } catch {}
+  let hoi4LastScan = null;
+  let globalLastScan = null;
+  let globalScanRunning = false;
 
   function broadcast(event, data) {
     const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -371,6 +381,143 @@ export async function startGateway(options = {}) {
     });
   }
 
+  function saveHoi4Settings() { try { fs.writeFileSync(hoi4SettingsFile, JSON.stringify({ excludeVanilla: hoi4ExcludeVanilla, extraRoots: [...new Set(hoi4ExtraRoots)] }, null, 2)); } catch {} }
+  function runGlobalAudioScan(extraRoots = []) {
+    if (globalScanRunning) return { ok: false, error: { code: 'conflict', message: '全局扫描正在进行中，请稍候', retryable: true } };
+    globalScanRunning = true;
+    try {
+      // Only explicitly requested folders are added as extras; drive discovery is automatic and local-only.
+      const scan = scanGlobalAudioLibrary({ extraRoots });
+      globalLastScan = scan;
+      return { ok: true, result: scan };
+    } catch (e) { return hoi4Error('global_scan_failed', String(e?.message || e)); }
+    finally { globalScanRunning = false; }
+  }
+  async function playGlobalAudioGroup(groupId) {
+    try {
+      let g = findGlobalAudioGroup(globalLastScan, groupId);
+      if (!g) { const scan = scanGlobalAudioLibrary({ extraRoots: [] }); globalLastScan = scan; g = findGlobalAudioGroup(scan, groupId); }
+      if (!g) return hoi4Error('not_found', '这个音乐文件夹已不在此次扫描结果中，请重新扫描全局音乐');
+      const playable = (g.tracks || []).filter((t) => t && t.path && fs.existsSync(t.path));
+      if (!playable.length) return hoi4Error('track_unavailable', '文件夹中没有可播放的音频文件');
+      const r = await rpc('playback.play', { paths: playable.map((t) => t.path), startIndex: 0 }, 180000);
+      if (!r.ok) return r;
+      return { ok: true, result: { imported: playable.length, missing: g.tracks.length - playable.length, playback: r.result, group: { id: g.id, name: g.name, dir: g.dir, trackCount: g.tracks.length } } };
+    } catch (e) { return hoi4Error('global_play_failed', String(e?.message || e)); }
+  }
+  const hoi4Low = (s) => String(s || '').replace(/\\/g, '/').toLowerCase();
+  async function currentLibraryRootPaths() {
+    try { const r = await rpc('library.listRoots', {}, 6000); return r.ok ? (r.result?.items || []).map((x) => x.path).filter(Boolean) : []; } catch { return []; }
+  }
+  function runHoi4Scan({ roots = [], excludeVanilla = undefined, absorbRoots = true, keepCache = true } = {}) {
+    const allRoots = [...new Set([...(roots || []), ...hoi4ExtraRoots].filter(Boolean))];
+    const result = scanHoi4Library({ roots: allRoots, excludeVanilla: excludeVanilla === undefined ? hoi4ExcludeVanilla : !!excludeVanilla });
+    if (absorbRoots) { const merged = [...new Set([...hoi4ExtraRoots, ...allRoots])]; if (merged.length !== hoi4ExtraRoots.length) { hoi4ExtraRoots = merged; saveHoi4Settings(); } }
+    if (keepCache) hoi4LastScan = result;
+    return result;
+  }
+  function hoi4Error(code, message) { return { ok: false, error: { code, message, retryable: false } }; }
+  async function hoi4Queue(params = {}) {
+    try {
+      const sid = String(params.stationId || '');
+      if (hoi4ExcludeVanilla && !sid.startsWith('hoi4mod:')) return hoi4Error('track_unavailable', '已启用“去除原版音乐”；请切回模组歌单或取消该选项');
+      const result = scanHoi4Library({ roots: [...new Set([...(params.roots || []), ...hoi4ExtraRoots].filter(Boolean))], excludeVanilla: false });
+      const st = findHoi4Station(result, sid);
+      if (!st) return hoi4Error('not_found', '没有找到这个 HOI4 歌单，请重新扫描');
+      const playable = st.tracks.filter((t) => t.exists && t.resolvedPath && fs.existsSync(t.resolvedPath));
+      if (!playable.length) return hoi4Error('track_unavailable', 'station has no available audio files');
+      const paths = playable.map((t) => t.resolvedPath);
+      const r = await rpc('playback.play', { paths, startIndex: 0 }, 180000);
+      if (!r.ok) return r;
+      return { ok: true, result: { imported: paths.length, missing: st.tracks.length - playable.length, playback: r.result, station: { ...st, tracks: st.tracks.map((t, i) => ({ exists: !!t.exists, order: i, path: t.path, resolvedPath: t.resolvedPath, sourceFile: t.sourceFile, title: t.title, volume: t.volume ?? 1 })) } } };
+    } catch (e) { return hoi4Error('hoi4_scan_failed', String(e?.message || e)); }
+  }
+
+  async function hoi4CleanupLibrary() {
+    if (!ready) return hoi4Error('backend_disconnected', 'Aero 后端尚未就绪，请稍后重试');
+    if (hoi4CleanupRunning) return hoi4Error('conflict', '清理正在进行中');
+    hoi4CleanupRunning = true;
+    try {
+      const roots = (await rpc('library.listRoots', {}, 8000));
+      if (!roots.ok) return roots;
+      const items = roots.result?.items || [];
+      const scan = scanHoi4Library({ roots: [...new Set([...items.map((x) => x.path), ...hoi4ExtraRoots])], excludeVanilla: false });
+      // Absorb the user's existing authorized roots so custom launcher mods stay discoverable after cleanup.
+      const merged = [...new Set([...hoi4ExtraRoots, ...items.map((x) => x.path)])]; hoi4ExtraRoots = merged; saveHoi4Settings();
+      const modDirs = hoi4RecognizedMusicDirs(scan);
+      const modNorm = modDirs.map((p) => hoi4Low(path.resolve(p)).replace(/\/+$/, ''));
+      const game = scan.gamePath ? hoi4Low(path.resolve(scan.gamePath)).replace(/\/+$/, '') : null;
+      const inPrefix = (child, parent) => child === parent || child.startsWith(parent + '/');
+      const classify = (root) => {
+        const l = hoi4Low(path.resolve(root)).replace(/\/+$/, '');
+        if (modNorm.some((d) => inPrefix(l, d))) return 'keep';
+        if (modNorm.some((d) => inPrefix(d, l))) return 'broad-container';
+        if (game && (inPrefix(l, game) || inPrefix(game, l))) return 'vanilla-or-game-container';
+        if (/(^|\/)(steamapps|steamui)(\/|$)/.test(l)) return 'store-container';
+        return 'keep';
+      };
+      const bad = items.map((it) => ({ ...it, reason: classify(it.path) })).filter((x) => x.reason !== 'keep');
+      if (!bad.length) return { ok: true, result: { cleaned: false, removedTracks: 0, removedRoots: [], keptRoots: items.filter((x) => classify(x.path) === 'keep').map((x) => x.path), recognizedMods: scan.mods.length, recognizedTracks: scan.mods.reduce((n, m) => n + m.tracks.length, 0), message: '曲库中未发现由游戏/启动器整目录误扫进来的日志；无需清理。' } };
+      // Stop playback and empty volatile queue before touching rows.
+      try { await rpc('playback.stop', {}, 5000); } catch {}
+      try { await rpc('queue.clear', {}, 5000); } catch {}
+      // Verified backup first (WAL-safe SQLite backup created by the engine itself).
+      const backup = await rpc('data.backup', { label: 'before-hoi4-music-cleanup' }, 60000);
+      if (!backup.ok) return backup;
+      const badNorm = bad.map((x) => hoi4Low(path.resolve(x.path)).replace(/\/+$/, ''));
+      const dbPath = path.join(dataDir, 'aero.sqlite');
+      const { DatabaseSync } = await import('node:sqlite');
+      const db = new DatabaseSync(dbPath);
+      let removed = 0; let removedOther = 0; const details = {};
+      try {
+        db.exec('PRAGMA busy_timeout=8000');
+        const rows = db.prepare('SELECT id,file_path,folder_id FROM tracks').all();
+        const isBadPath = (fp) => { const l = hoi4Low(fp); return badNorm.some((r) => l.startsWith(r + '/')); };
+        const badIds = rows.filter((r) => isBadPath(r.file_path)).map((r) => r.id);
+        removed = badIds.length;
+        const keepIds = rows.filter((r) => !isBadPath(r.file_path));
+        removedOther = keepIds.length;
+        if (removed > 0) {
+          const tbls = ['track_artists', 'track_genres', 'lyrics', 'favorites', 'playlist_items', 'play_history'];
+          const stmts = Object.fromEntries([...tbls, 'tracks'].map((t) => [t, db.prepare('DELETE FROM ' + t + ' WHERE ' + (t === 'tracks' ? 'id' : 'track_id') + ' = ?')]));
+          db.exec('BEGIN IMMEDIATE');
+          try {
+            for (const id of badIds) { for (const t of tbls) stmts[t].run(id); stmts.tracks.run(id); }
+            // These folders were whole game/store/launcher containers; library rows above are now empty of them.
+            for (const r of bad) { try { db.prepare('DELETE FROM folders WHERE id = ?').run(r.id); } catch {} }
+            // Remove orphaned aggregate rows so album/artist screens do not keep ghost entries.
+            db.exec("DELETE FROM albums WHERE id NOT IN (SELECT DISTINCT album_id FROM tracks WHERE album_id IS NOT NULL)");
+            db.exec("DELETE FROM artists WHERE id NOT IN (SELECT DISTINCT artist_id FROM track_artists)");
+            db.exec("DELETE FROM genres WHERE id NOT IN (SELECT DISTINCT genre_id FROM track_genres)");
+            db.exec("DELETE FROM covers WHERE id NOT IN (SELECT cover_id FROM tracks WHERE cover_id IS NOT NULL) AND id NOT IN (SELECT cover_id FROM albums WHERE cover_id IS NOT NULL)");
+            db.exec('COMMIT');
+          } catch (e) { try { db.exec('ROLLBACK'); } catch {} throw e; }
+        }
+      } finally { db.close(); }
+      // Backend in-memory search index must be rebuilt after external, transactional cleanup.
+      try { await rpc('library.rebuildIndex', {}, 180000); } catch {}
+      // Restore only recognised, SFX-free mod music directories to the normal Aero library (vanilla excluded by user request).
+      const addedRoots = [];
+      for (const d of modDirs) { try { const r = await rpc('library.addRoot', { path: d }, 15000); if (r.ok) addedRoots.push(d); } catch {} }
+      let scanStarted = false;
+      if (addedRoots.length) { try { const r = await rpc('library.scan', { full: false }, 20000); scanStarted = r.ok; } catch {} }
+      let scanSummary = null; let reindexedTracks = null;
+      if (scanStarted) {
+        for (let i = 0; i < 500; i++) {
+          await sleep(300);
+          try { const st = await rpc('library.scanStatus', {}, 5000); if (st.ok && st.result && !st.result.running) { scanSummary = st.result.lastSummary || null; break; } } catch {}
+        }
+        try { const stats = await rpc('library.getStats', {}, 10000); if (stats.ok) reindexedTracks = stats.result?.tracks ?? null; } catch {}
+      }
+      const recognizedTracks = scan.mods.reduce((n, m) => n + m.tracks.length, 0);
+      const indexedTracks = reindexedTracks == null ? recognizedTracks : reindexedTracks;
+      const skippedTracks = Math.max(0, recognizedTracks - indexedTracks);
+      const result = { cleaned: removed > 0, removedTracks: removed, removedRoots: bad.map((x) => ({ path: x.path, reason: x.reason, trackCount: x.trackCount })), retainedPersonalLibraryTracks: removedOther, backup: backup.result?.backup || null, addedMusicRoots: addedRoots, scanStarted, scanSummary, reindexedTracks, recognizedMods: scan.mods.length, recognizedTracks, excludedOriginalTracks: scan.vanilla?.stations.reduce((n, s) => n + s.tracks.length, 0) || 0, message: `已清除 ${removed} 首误收录的游戏音效/原版音乐，只重新收录 ${scan.mods.length} 个音乐模组的 ${indexedTracks} 首曲目${skippedTracks ? `（另有 ${skippedTracks} 个文件异常，已安全跳过）` : ''}。` };
+      return { ok: true, result };
+    } catch (e) { return hoi4Error('cleanup_failed', String(e?.message || e)); } finally { hoi4CleanupRunning = false; }
+  }
+  let hoi4CleanupRunning = false;
+
   // Wait for the real backend before accepting traffic.
   try { await bringUp(); } catch (e) { backendError = String(e.message || e); log('initial attach failed:', backendError); scheduleReconnect(); }
 
@@ -501,13 +648,61 @@ export async function startGateway(options = {}) {
         if (typeof body.method !== 'string' || body.method === 'session.authenticate') { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: { code: 'invalid_params', message: 'method is required' } })); return; }
         const timeout = body.method.startsWith('search.aggregate') || body.method === 'remote.play' || body.method.startsWith('data.') || body.method.startsWith('source.') ? 180000 : 60000;
         const t0 = performance.now();
-        const reply = await rpc(body.method, body.params || {}, timeout);
+        const rp = body.params || {};
+        let reply;
+        if (body.method === 'collection.scan' && rp.adapter === 'hoi4') {
+          try { reply = { ok: true, result: hoi4ToAdapter(runHoi4Scan({ roots: rp.roots || [], excludeVanilla: rp.excludeVanilla === true || hoi4ExcludeVanilla })) }; } catch (e) { reply = { ok: false, error: { code: 'hoi4_scan_failed', message: String(e?.message || e), retryable: false } }; }
+        } else if (body.method === 'collection.queueStation' && rp.adapter === 'hoi4') {
+          reply = await hoi4Queue(rp);
+        } else {
+          reply = await rpc(body.method, rp, timeout);
+        }
         const ms = +(performance.now() - t0).toFixed(3);
         if (!reply.ok) stats.rpcErrors++;
         stats.rpcTimings.push({ method: body.method, ms, at: Date.now() });
         if (stats.rpcTimings.length > 240) stats.rpcTimings.splice(0, stats.rpcTimings.length - 240);
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Aero-Rtt-Ms': String(ms), 'X-Aero-Gateway-Ms': String(+(performance.now() - started).toFixed(3)) });
         res.end(JSON.stringify(reply));
+        return;
+      }
+      // ---- Round-9 global music discovery API (local-only, same-origin) ----
+      if (req.method === 'GET' && p === '/api/music/global') {
+        try {
+          const reply = runGlobalAudioScan([]);
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify(reply));
+        } catch (e) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(hoi4Error('global_scan_failed', String(e?.message || e)))); }
+        return;
+      }
+      if (req.method === 'POST' && p === '/api/music/play') {
+        if (!hasJsonContentType(req)) { res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' }); res.end('{"ok":false}'); return; }
+        try { const body = JSON.parse((await readBody(req)) || '{}'); const reply = await playGlobalAudioGroup(String(body.groupId || '')); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(reply)); } catch (e) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(hoi4Error('global_play_failed', String(e?.message || e)))); }
+        return;
+      }
+      // ---- Round-8 HOI4 community music API (same-origin only, handled above) ----
+      if (req.method === 'GET' && p === '/api/hoi4/library') {
+        try {
+          const q = url.searchParams.get('exclude');
+          const ex = q === '1' || (q === null && hoi4ExcludeVanilla);
+          const result = runHoi4Scan({ roots: await currentLibraryRootPaths(), excludeVanilla: ex });
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify({ ok: true, result }));
+        } catch (e) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(hoi4Error('hoi4_scan_failed', String(e?.message || e)))); }
+        return;
+      }
+      if (req.method === 'POST' && p === '/api/hoi4/settings') {
+        if (!hasJsonContentType(req)) { res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' }); res.end('{"ok":false}'); return; }
+        try { const body = JSON.parse((await readBody(req)) || '{}'); if (typeof body.excludeVanilla === 'boolean') hoi4ExcludeVanilla = body.excludeVanilla; saveHoi4Settings(); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ ok: true, excludeVanilla: hoi4ExcludeVanilla })); } catch (e) { res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(hoi4Error('invalid_params', String(e?.message || e)))); }
+        return;
+      }
+      if (req.method === 'POST' && p === '/api/hoi4/play') {
+        if (!hasJsonContentType(req)) { res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' }); res.end('{"ok":false}'); return; }
+        try { const body = JSON.parse((await readBody(req)) || '{}'); const reply = await hoi4Queue({ stationId: body.stationId, roots: hoi4ExtraRoots }); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(reply)); } catch (e) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(hoi4Error('hoi4_play_failed', String(e?.message || e)))); }
+        return;
+      }
+      if (req.method === 'POST' && p === '/api/hoi4/cleanup-library') {
+        if (!hasJsonContentType(req)) { res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' }); res.end('{"ok":false}'); return; }
+        try { const reply = await hoi4CleanupLibrary(); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(reply)); } catch (e) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(hoi4Error('cleanup_failed', String(e?.message || e)))); }
         return;
       }
       if (req.method === 'POST' && p === '/api/recover-latest') {
@@ -556,7 +751,7 @@ export async function startGateway(options = {}) {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(health)); return;
       }
       if (req.method === 'GET' && p === '/api/runtime') {
-        const runtime = { mode: options.desktop ? 'desktop' : 'web', platform: process.platform, version: '0.5.0', apiVersion: '3.0', builtAt: new Date().toISOString(), dataDir, backendExe: path.basename(daemonExe), cliExe: cliExe ? path.basename(cliExe) : null };
+        const runtime = { mode: options.desktop ? 'desktop' : 'web', platform: process.platform, version: '0.5.4', apiVersion: '3.0', builtAt: new Date().toISOString(), dataDir, backendExe: path.basename(daemonExe), cliExe: cliExe ? path.basename(cliExe) : null };
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(runtime)); return;
       }
       if (req.method === 'GET' || req.method === 'HEAD') { await serveStatic(req, res, p); return; }

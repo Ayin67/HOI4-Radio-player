@@ -1,4 +1,7 @@
-# Steel Echo · 钢铁回响（Aero Music）
+# Steel Echo · 钢铁回响（Aero Music）0.5.4
+
+> **0.5.4（当前）：原生整合。** HOI4 音乐电台与全局扫描现在是 React RadioHub.tsx / NativeMusic.tsx 与正式网关路由，直接并入左侧「电台」导航；发布包只有一个前端入口，不再加载 hoi4-enhance.js / global-enhance.js 悬浮补丁。完整源码位于本压缩包。
+
 
 本地优先的 Windows 音乐播放器。界面为平面构成主义「印刷轨道」风格，Rust 音频后端，支持 HOI4 音乐模组识别、去除原版音乐、误收录清理、全盘音乐扫描，以及 **0.5.3 新增的按媒体角色分类曲库**。
 

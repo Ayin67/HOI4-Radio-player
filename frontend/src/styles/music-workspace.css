@@ -1,7 +1,3 @@
-#aero-hoi4-fab{position:fixed;right:18px;bottom:92px;z-index:160;background:#A6402D;color:#F3EAD3;border:2px solid #171614;box-shadow:4px 4px 0 #D2B16B;padding:11px 15px;font:700 13px/1 "Noto Sans SC","Microsoft YaHei",sans-serif;letter-spacing:.06em;cursor:pointer;border-radius:2px}
-#aero-hoi4-fab:hover{background:#8E3424}
-#aero-hoi4-panel{position:fixed;right:18px;bottom:24px;z-index:170;width:min(520px,calc(100vw - 24px));max-height:min(82vh,760px);display:flex;flex-direction:column;background:#16303E;color:#F3EAD3;border:2px solid #171614;box-shadow:8px 8px 0 #D2B16B;font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;border-radius:2px}
-#aero-hoi4-panel[hidden],#aero-hoi4-fab[hidden]{display:none!important}
 .hoi4-head{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 18px 12px;border-bottom:1px solid rgba(243,234,211,.22);background:#1D3442;flex:none}
 .hoi4-kicker{font:600 9px/1.4 "IBM Plex Mono",Consolas,monospace;letter-spacing:.15em;color:#D2B16B}
 .hoi4-head h2{margin:5px 0 0;font-size:21px;font-weight:800;letter-spacing:.02em;color:#F3EAD3}
@@ -46,4 +42,22 @@
 .hoi4-vanilla>b{display:block;font-size:12px;color:#D2B16B;margin-bottom:4px}
 .hoi4-vanilla .hoi4-tracks{border-top:1px solid rgba(243,234,211,.12);margin-top:5px}
 .hoi4-foot{font-size:9.5px;line-height:1.65;color:#BCCAC6;padding:9px 16px 11px;border-top:1px solid rgba(243,234,211,.15);background:#10242F;flex:none}
-@media(max-width:960px){#aero-hoi4-fab{right:10px;bottom:134px;padding:10px 12px;font-size:12px}#aero-hoi4-panel{right:8px;left:8px;bottom:8px;width:auto;max-height:86vh}.hoi4-tracks ol{max-height:200px}}
+
+
+/* v0.5.4 native Radio workspace — no injected floating panel or global DOM patch. */
+.native-music{background:#16303E;color:#F3EAD3;border:2px solid #171614;box-shadow:7px 7px 0 #D2B16B;padding:18px 20px 14px;max-width:1120px;margin:18px auto 40px;border-radius:2px}
+.native-music-title{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:1px solid rgba(243,234,211,.22);padding-bottom:13px;margin-bottom:14px}
+.native-music-title h2{margin:5px 0 4px;font-size:25px;font-weight:800;color:#F3EAD3;letter-spacing:.02em}
+.native-music-title p{margin:0;color:#BCCAC6;font-size:12px;line-height:1.7;max-width:680px}
+.native-music .hoi4-controls{margin-bottom:12px}
+.native-music .hoi4-switch{max-width:620px}
+.native-music .hoi4-btn{cursor:pointer}
+.native-results{max-height:min(64vh,720px);overflow:auto;padding-right:4px;overscroll-behavior:contain}
+.native-music .hoi4-path{color:#BCCAC6}
+.native-note{font-size:10.5px;line-height:1.7;color:#BCCAC6;border-top:1px solid rgba(243,234,211,.15);padding-top:10px;margin-top:12px}
+.radio-mode-tabs{display:flex;gap:0;flex-wrap:wrap;justify-content:center;margin:18px auto 0;max-width:1120px;border:2px solid #171614;box-shadow:4px 4px 0 #D2B16B;width:fit-content;background:#F3EAD3}
+.radio-mode-tabs button{border:0;border-right:1px solid #171614;background:transparent;color:#171614;font:700 13px/1 "Noto Sans SC","Microsoft YaHei",sans-serif;padding:12px 19px;cursor:pointer;letter-spacing:.03em}
+.radio-mode-tabs button:last-child{border-right:0}
+.radio-mode-tabs button.is-active{background:#A6402D;color:#F3EAD3}
+.radio-mode-tabs button:hover:not(.is-active){background:#D2B16B}
+@media(max-width:760px){.native-music{padding:14px 11px;margin:12px 8px 30px}.native-music-title h2{font-size:21px}.native-results{max-height:none}.hoi4-tracks ol{max-height:210px}.radio-mode-tabs button{padding:11px 12px;font-size:12px}}

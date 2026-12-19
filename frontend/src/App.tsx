@@ -12,7 +12,7 @@ import { Home } from './pages/Home';
 import { LibraryPage } from './pages/library/Library';
 import { SearchOverlay } from './pages/SearchOverlay';
 import { NowPlayingPage } from './pages/NowPlaying';
-import { RadioPage } from './pages/Radio';
+import { RadioPage } from './pages/RadioHub';
 import { ArchivePage } from './pages/Archive';
 import { SourcesPage } from './pages/SourcesPage';
 import { SettingsPage } from './pages/settings/Settings';

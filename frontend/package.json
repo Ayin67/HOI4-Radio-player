@@ -1,6 +1,6 @@
 {
   "name": "aero-music-frontend",
-  "version": "0.5.0",
+  "version": "0.5.4",
   "private": true,
   "type": "module",
   "description": "Aero Music — constructivist desktop & mobile frontend for the real Rust audio backend",
