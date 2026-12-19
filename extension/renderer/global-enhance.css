@@ -1,0 +1,7 @@
+#aero-global-fab{position:fixed;right:126px;bottom:92px;z-index:159;background:#D2B16B;color:#171614;border:2px solid #171614;box-shadow:4px 4px 0 #A6402D;padding:11px 14px;font:700 13px/1 "Noto Sans SC","Microsoft YaHei",sans-serif;letter-spacing:.04em;cursor:pointer;border-radius:2px}
+#aero-global-fab:hover{background:#E4C77E}
+#aero-global-panel{position:fixed;right:18px;bottom:24px;z-index:169;width:min(540px,calc(100vw - 24px));max-height:min(84vh,780px);display:flex;flex-direction:column;background:#16303E;color:#F3EAD3;border:2px solid #171614;box-shadow:8px 8px 0 #D2B16B;font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;border-radius:2px}
+#aero-global-panel[hidden],#aero-global-fab[hidden]{display:none!important}
+#aero-global-panel .hoi4-path{padding:0 11px 8px;margin:0}
+#aero-global-panel .hoi4-card-top{align-items:flex-start}
+@media(max-width:960px){#aero-global-fab{right:116px;bottom:134px;padding:10px 11px;font-size:11.5px}#aero-global-panel{right:8px;left:8px;bottom:8px;width:auto;max-height:86vh}}

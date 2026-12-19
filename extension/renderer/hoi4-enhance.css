@@ -1,0 +1,49 @@
+#aero-hoi4-fab{position:fixed;right:18px;bottom:92px;z-index:160;background:#A6402D;color:#F3EAD3;border:2px solid #171614;box-shadow:4px 4px 0 #D2B16B;padding:11px 15px;font:700 13px/1 "Noto Sans SC","Microsoft YaHei",sans-serif;letter-spacing:.06em;cursor:pointer;border-radius:2px}
+#aero-hoi4-fab:hover{background:#8E3424}
+#aero-hoi4-panel{position:fixed;right:18px;bottom:24px;z-index:170;width:min(520px,calc(100vw - 24px));max-height:min(82vh,760px);display:flex;flex-direction:column;background:#16303E;color:#F3EAD3;border:2px solid #171614;box-shadow:8px 8px 0 #D2B16B;font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;border-radius:2px}
+#aero-hoi4-panel[hidden],#aero-hoi4-fab[hidden]{display:none!important}
+.hoi4-head{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 18px 12px;border-bottom:1px solid rgba(243,234,211,.22);background:#1D3442;flex:none}
+.hoi4-kicker{font:600 9px/1.4 "IBM Plex Mono",Consolas,monospace;letter-spacing:.15em;color:#D2B16B}
+.hoi4-head h2{margin:5px 0 0;font-size:21px;font-weight:800;letter-spacing:.02em;color:#F3EAD3}
+.hoi4-x{border:1px solid rgba(243,234,211,.4);background:transparent;color:#F3EAD3;width:30px;height:30px;font-size:21px;line-height:1;cursor:pointer}
+.hoi4-x:hover{background:#A6402D}
+.hoi4-scroll{overflow:auto;padding:13px 16px 8px;min-height:120px;overscroll-behavior:contain}
+.hoi4-controls{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 11px;background:#0F2531;border:1px solid rgba(210,177,107,.35);margin-bottom:10px}
+.hoi4-switch{display:flex;align-items:flex-start;gap:8px;cursor:pointer;max-width:255px}
+.hoi4-switch input{width:17px;height:17px;margin:2px 0 0;accent-color:#D2B16B;flex:none}
+.hoi4-switch b{display:block;font-size:13px;color:#F3EAD3;line-height:1.35}
+.hoi4-switch small{display:block;font-size:10px;color:#BCCAC6;line-height:1.5;margin-top:2px}
+.hoi4-btns{display:flex;gap:7px;flex-wrap:wrap}
+.hoi4-btn{font:700 12px/1 "Noto Sans SC","Microsoft YaHei",sans-serif;padding:9px 12px;border:1px solid #171614;border-radius:2px;cursor:pointer;white-space:nowrap}
+.hoi4-btn.gold{background:#D2B16B;color:#171614;box-shadow:2px 2px 0 #A6402D}
+.hoi4-btn.gold:hover{background:#E0C17C}
+.hoi4-btn.quiet{background:transparent;color:#F3EAD3;border-color:rgba(243,234,211,.45)}
+.hoi4-btn.quiet:hover{background:#A6402D;border-color:#171614}
+.hoi4-btn.small{padding:7px 10px;font-size:11px}
+.hoi4-btn:disabled{opacity:.55;cursor:wait}
+.hoi4-msg{font-size:11.5px;line-height:1.65;padding:8px 10px;margin:6px 0 9px;border-left:3px solid #D2B16B;background:rgba(243,234,211,.08)}
+.hoi4-msg.bad{border-left-color:#FF806A;color:#FFD8CF;background:rgba(166,64,45,.28)}
+.hoi4-msg.ok{border-left-color:#8DBB91;color:#D8F0D5;background:rgba(70,120,80,.25)}
+.hoi4-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(210,177,107,.35);border:1px solid rgba(210,177,107,.35);margin:3px 0 8px}
+.hoi4-summary>div{background:#102936;padding:9px 10px;display:flex;flex-direction:column;gap:3px}
+.hoi4-summary b{font:700 22px/1.05 Oswald,"Arial Narrow",sans-serif;color:#D2B16B;letter-spacing:.01em}
+.hoi4-summary span{font-size:10px;color:#BCCAC6}
+.hoi4-meta{font-size:10px;line-height:1.6;color:#9FB4B5;margin:5px 0}
+.hoi4-path{font:9px/1.5 "IBM Plex Mono",Consolas,monospace;color:#BCCAC6;overflow-wrap:anywhere;margin:3px 0 8px}
+.hoi4-card{border:1px solid rgba(243,234,211,.22);background:#1C3644;margin:9px 0}
+.hoi4-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 11px}
+.hoi4-card-title{min-width:0}
+.hoi4-card-title b{display:block;font-size:13.5px;line-height:1.45;color:#F3EAD3;overflow-wrap:anywhere}
+.hoi4-card-title small{display:block;font:9px/1.6 "IBM Plex Mono",Consolas,monospace;color:#BCCAC6;margin-top:2px}
+.hoi4-tracks{border-top:1px solid rgba(243,234,211,.14)}
+.hoi4-tracks summary{cursor:pointer;font-size:11px;padding:7px 11px;color:#D2B16B;list-style-position:inside;user-select:none}
+.hoi4-tracks summary:hover{background:rgba(210,177,107,.1)}
+.hoi4-tracks ol{margin:0;padding:2px 12px 10px 34px;max-height:270px;overflow:auto;background:#132A36}
+.hoi4-tracks li{font-size:11.5px;line-height:1.6;padding:3px 0;border-bottom:1px dotted rgba(243,234,211,.13);display:flex;justify-content:space-between;gap:8px}
+.hoi4-tt{overflow-wrap:anywhere;color:#F3EAD3}
+.hoi4-tracks em{font:8.5px/1.6 "IBM Plex Mono",Consolas,monospace;font-style:normal;color:#93AEB5;white-space:nowrap}
+.hoi4-vanilla{border:1px dashed rgba(210,177,107,.45);padding:10px 11px;margin-top:12px}
+.hoi4-vanilla>b{display:block;font-size:12px;color:#D2B16B;margin-bottom:4px}
+.hoi4-vanilla .hoi4-tracks{border-top:1px solid rgba(243,234,211,.12);margin-top:5px}
+.hoi4-foot{font-size:9.5px;line-height:1.65;color:#BCCAC6;padding:9px 16px 11px;border-top:1px solid rgba(243,234,211,.15);background:#10242F;flex:none}
+@media(max-width:960px){#aero-hoi4-fab{right:10px;bottom:134px;padding:10px 12px;font-size:12px}#aero-hoi4-panel{right:8px;left:8px;bottom:8px;width:auto;max-height:86vh}.hoi4-tracks ol{max-height:200px}}
